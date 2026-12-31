@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Настина полка — книги в Kindle</title>
+  <meta name="description" content="Найдите книгу — она прилетит на Kindle Насти.">
+  <meta name="theme-color" content="#f2eadc">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.98 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.98a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.14.63.7 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.97z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4.5h6a4 4 0 0 1 4 4V21a3 3 0 0 0-3-3H2z"/><path d="M22 4.5h-6a4 4 0 0 0-4 4V21a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M19 21 12 16l-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+  </svg>
+
+  <div class="page">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Настина полка — на главную">
+        <span class="brand-mark"><svg class="icon"><use href="#i-book"/></svg></span>
+        <span class="brand-text">
+          <span class="brand-name">Настина полка</span>
+          <span class="brand-sub">книги летят прямо в Kindle</span>
+        </span>
+      </a>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="Настройки" title="Настройки">
+        <svg class="icon"><use href="#i-settings"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow"><span class="eyebrow-line"></span> личная библиотека · доставка на Kindle</p>
+        <h1>Какую книгу отправить <em>Насте</em>?</h1>
+        <p class="lede">Найдите книгу в онлайн-библиотеке — мы скачаем её, бережно соберём EPUB и отправим прямо на Kindle. Останется только читать.</p>
+
+        <div class="search-card">
+          <form id="searchForm" class="search-form" role="search" autocomplete="off">
+            <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="searchInput" name="q" type="search" placeholder="Название книги или автор…" aria-label="Название книги или автор" enterkeyhint="search" maxlength="200" spellcheck="false">
+            <button id="searchBtn" class="btn btn-primary search-submit" type="submit">
+              <span class="search-submit-label">Найти</span>
+            </button>
+          </form>
+          <div class="source-row">
+            <div class="segmented" id="sourceSwitch" role="tablist" aria-label="Где искать">
+              <button type="button" class="seg-btn is-active" data-source="auto" role="tab" aria-selected="true">Авто</button>
+              <button type="button" class="seg-btn" data-source="flibusta" role="tab" aria-selected="false">Флибуста</button>
+              <button type="button" class="seg-btn" data-source="zlibrary" role="tab" aria-selected="false">Z-Library</button>
+            </div>
+            <p class="source-hint" id="sourceHint">Авто: русские запросы ищутся на Флибусте, остальные — в Z-Library</p>
+          </div>
+        </div>
+
+        <div id="searchError" class="search-error" role="alert" hidden></div>
+      </section>
+
+      <section id="resultsSection" class="results-section" aria-live="polite" hidden>
+        <div class="section-head">
+          <div>
+            <h2>Результаты поиска</h2>
+            <p class="section-sub" id="resultsSub"></p>
+          </div>
+          <span class="source-badge" id="resultsSourceBadge" hidden></span>
+        </div>
+        <div id="resultsGrid" class="results-grid"></div>
+        <div id="resultsEmpty" class="empty-state" hidden>
+          <svg class="icon empty-icon" aria-hidden="true"><use href="#i-book"/></svg>
+          <h3>Ничего не нашлось</h3>
+          <p id="resultsEmptyText">Попробуйте изменить запрос или переключить источник поиска.</p>
+        </div>
+      </section>
+
+      <section id="recentSection" class="recent-section" hidden>
+        <div class="section-head">
+          <div>
+            <h2>Недавние отправления</h2>
+            <p class="section-sub">Что уже улетело на Kindle</p>
+          </div>
+        </div>
+        <div id="recentList" class="recent-list"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Сделано с <svg class="icon heart" aria-hidden="true"><use href="#i-heart"/></svg> для Насти</p>
+      <p class="footer-meta">EPUB через Calibre · письма уходят с Gmail</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

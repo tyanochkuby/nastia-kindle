@@ -1,0 +1,18 @@
+[Unit]
+Description=Nastina polka — find a book, convert to EPUB, send to Kindle
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/nastia-kindle
+Environment=HOME=%h
+Environment=PATH=%h/.local/share/mise/installs/node/26.13.0/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env node %h/Projects/nastia-kindle/server.js
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=12
+
+[Install]
+WantedBy=default.target

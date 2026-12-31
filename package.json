@@ -1,0 +1,15 @@
+{
+  "name": "nastia-kindle",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A small personal website that finds a book, converts it to EPUB and sends it to Nastia's Kindle.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "nodemailer": "^11.4.1",
+    "playwright-core": "^1.66.1"
+  }
+}
