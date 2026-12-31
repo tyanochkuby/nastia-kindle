@@ -44,7 +44,7 @@ async function deliver(mail) {
       );
     }
     if (code === 'ECONNECTION' || code === 'ETIMEDOUT' || code === 'ESOCKET' || code === 'EDNS') {
-      throw new AppError(`Не удалось подключиться к Gmail SMTP: ${err.message}`, { code: 'smtp_unreachable', status: 502 });
+      throw new AppError('Не удалось подключиться к Gmail. Попробуйте ещё раз.', { code: 'smtp_unreachable', status: 502, detail: err.message });
     }
     throw new AppError(`Gmail не отправил письмо: ${err.message}`, { code: 'smtp_error', status: 502 });
   } finally {

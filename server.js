@@ -220,7 +220,7 @@ async function handleApi(req, res, url) {
     const synced = syncZlibraryFromBrowsers();
     if (!synced) {
       throw new AppError(
-        'Не нашёл вход в Z-Library в профиле Zen. Откройте z-library.sk в Zen, войдите в аккаунт и попробуйте снова.',
+        'В Zen нет входа в Z-Library. Откройте z-library.sk в Zen, войдите в аккаунт и попробуйте ещё раз.',
         { code: 'zlibrary_cookies_not_found', status: 400 },
       );
     }
@@ -230,7 +230,7 @@ async function handleApi(req, res, url) {
     } catch {}
     if (!loggedIn) {
       throw new AppError(
-        'Cookies из Zen нашлись, но Z-Library всё ещё считает вас неавторизованным. Откройте z-library.sk в Zen, обновите страницу и войдите заново.',
+        'Вход в Z-Library истёк. Откройте z-library.sk в Zen, войдите заново и попробуйте ещё раз.',
         { code: 'zlibrary_auth', status: 401 },
       );
     }

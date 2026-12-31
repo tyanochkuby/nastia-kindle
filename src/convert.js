@@ -34,7 +34,7 @@ export async function convertToEpub(inputFile, outputFile, { title = '', author 
     try {
       await run(EBOOK_CONVERT, baseArgs, { timeout: 300000 });
     } catch (err2) {
-      throw new AppError('Calibre не смог сконвертировать файл в EPUB', {
+      throw new AppError('Не удалось подготовить файл для Kindle. Попробуйте другое издание.', {
         code: 'conversion_failed',
         status: 500,
         detail: String(err2?.message || '').replace(/\s+/g, ' ').slice(0, 1200),
@@ -42,7 +42,7 @@ export async function convertToEpub(inputFile, outputFile, { title = '', author 
     }
   }
   if (!(await verifyEpub(outputFile))) {
-    throw new AppError('После конвертации файл не является корректным EPUB', { code: 'conversion_failed', status: 500 });
+    throw new AppError('Не удалось подготовить файл для Kindle. Попробуйте другое издание.', { code: 'conversion_failed', status: 500 });
   }
   return outputFile;
 }

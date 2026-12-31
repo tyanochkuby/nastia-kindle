@@ -24,7 +24,7 @@ async function isLoggedIn(page) {
 
 function authError() {
   return new AppError(
-    'Сессия Z-Library не активна. Войдите в Z-Library в браузере Zen и нажмите «Обновить сессию» в настройках.',
+    'Вход в Z-Library истёк. Войдите на z-library.sk в Zen, затем нажмите «Обновить вход» в настройках.',
     { code: 'zlibrary_auth', status: 401 },
   );
 }

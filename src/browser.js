@@ -142,7 +142,7 @@ export async function getZlibraryContext() {
   const hasCookies = await applyZlibraryCookies(ctx);
   if (!hasCookies) {
     throw new AppError(
-      'Нет сессии Z-Library. Откройте Z-Library в Zen и войдите в аккаунт, затем нажмите «Обновить сессию» в настройках.',
+      'Вы не вошли в Z-Library. Войдите на z-library.sk в Zen, затем нажмите «Обновить вход» в настройках.',
       { code: 'zlibrary_auth', status: 401 },
     );
   }
