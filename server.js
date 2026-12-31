@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PORT, PUBLIC_DIR, getBindHosts, getSettings, publicSettings, updateSettings } from './src/config.js';
+import { PORT, PUBLIC_DIR, RECIPIENT_KEYS, getBindHosts, getSettings, publicSettings, updateSettings } from './src/config.js';
 import { closeBrowser, syncZlibraryFromBrowsers } from './src/browser.js';
 import { searchFlibusta } from './src/sources/flibusta.js';
 import { searchZlibrary, checkZlibrarySession } from './src/sources/zlibrary.js';
@@ -190,7 +190,7 @@ async function handleApi(req, res, url) {
       throw new AppError('Проверьте адрес Gmail — он выглядит некорректно.', { code: 'bad_request', status: 400 });
     }
     if (body.recipients && typeof body.recipients === 'object') {
-      for (const key of ['nastia', 'roman']) {
+      for (const key of RECIPIENT_KEYS) {
         const raw = body.recipients[key];
         const email = typeof raw === 'string' ? raw : raw?.email;
         if (typeof email === 'string' && email.trim() && !emailRe.test(email.trim())) {
@@ -198,7 +198,7 @@ async function handleApi(req, res, url) {
         }
       }
     }
-    if (typeof body.defaultRecipient === 'string' && !['nastia', 'roman'].includes(body.defaultRecipient)) {
+    if (typeof body.defaultRecipient === 'string' && !RECIPIENT_KEYS.includes(body.defaultRecipient)) {
       throw new AppError('Неизвестный получатель по умолчанию', { code: 'bad_request', status: 400 });
     }
     const patch = {};

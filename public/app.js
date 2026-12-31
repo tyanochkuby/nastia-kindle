@@ -7,7 +7,8 @@ const OTHER_SOURCE = {
   flibusta: { source: 'zlibrary', label: 'Искать в Z-Library' },
   zlibrary: { source: 'flibusta', label: 'Искать на Флибусте' },
 };
-const DATIVE = { nastia: 'Насте', roman: 'Роману' };
+const DATIVE = { nastia: 'Насте', roman: 'Роману', elena: 'Елене' };
+const GENITIVE = { nastia: 'Насти', roman: 'Романа', elena: 'Елены' };
 const LANGUAGES = { ru: 'Русский', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', pl: 'Polski', uk: 'Українська' };
 const STEPS = [
   { stage: 'resolve', title: 'Найти книгу' },
@@ -404,8 +405,7 @@ async function openSettings(message = '') {
   const emailInput = (id, value) => el('input', { id, type: 'email', value, placeholder: 'name@kindle.com' });
   const gmail = el('input', { id: 'setGmail', type: 'email', value: s.gmailUser, placeholder: 'name@gmail.com', autocomplete: 'email' });
   const password = el('input', { id: 'setPass', type: 'password', autocomplete: 'new-password' });
-  const nastia = emailInput('setNastia', s.recipients.nastia.email);
-  const roman = emailInput('setRoman', s.recipients.roman.email);
+  const kindles = Object.entries(s.recipients).map(([key, r]) => [key, emailInput(`kindle-${key}`, r.email)]);
   let { defaultRecipient } = s;
   const mailStatus = el('p', { role: 'status' });
   const zlibraryStatus = el('p', { role: 'status' });
@@ -420,7 +420,7 @@ async function openSettings(message = '') {
     applySettings(await api('/api/settings', {
       gmailUser: gmail.value.trim() || undefined,
       gmailAppPassword: password.value.trim() || undefined,
-      recipients: { nastia: { email: nastia.value.trim() }, roman: { email: roman.value.trim() } },
+      recipients: Object.fromEntries(kindles.map(([key, input]) => [key, { email: input.value.trim() }])),
       defaultRecipient,
     }));
     showSavedPassword();
@@ -470,8 +470,9 @@ async function openSettings(message = '') {
       mailStatus,
     ),
     el('div', { class: 'group' },
-      field('Kindle Насти', nastia, { tip: 'Добавьте свой Gmail в список разрешённых отправителей на Amazon, иначе Kindle не примет книгу.' }),
-      field('Kindle Романа', roman),
+      kindles.map(([key, input], i) => field(`Kindle ${GENITIVE[key]}`, input, i === 0 && {
+        tip: 'Добавьте Gmail отправителя в список разрешённых на Amazon, иначе Kindle не примет книгу.',
+      })),
       el('div', {},
         el('div', { class: 'field-head', text: 'Получатель по умолчанию' }),
         recipientChoices(Object.entries(s.recipients), defaultRecipient, (key) => { defaultRecipient = key; }),

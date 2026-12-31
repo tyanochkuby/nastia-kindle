@@ -27,7 +27,7 @@ npm start            # http://127.0.0.1:8787 (local only)
 Then open **Настройки** (icon in the top-right corner) and:
 
 1. Check the Gmail address and paste the 16-character app password → **Сохранить настройки** → **Отправить тестовое письмо** (a test email is sent to your own Gmail).
-2. Recipients: the two Kindle addresses (e.g. `nastia@kindle.com`, `roman@kindle.com`) and who is the default.
+2. Recipients: the Kindle addresses and who is the default. The people themselves are listed in `src/config.js`, with their Russian name forms in `public/app.js`.
 3. **Z-Library**: the session is picked up from the Zen profile automatically. If it has expired, log in to `z-library.sk` in Zen and press **Обновить вход**.
 
 ### Test mode without sending real email

@@ -25,11 +25,14 @@ const DEFAULTS = {
   recipients: {
     nastia: { label: 'Настя', email: '' },
     roman: { label: 'Роман', email: '' },
+    elena: { label: 'Елена', email: '' },
   },
   defaultRecipient: 'nastia',
   // Session cookies for Z-Library, synced from the browser profile (or edited in settings).
   zlibrary: { userId: '', userKey: '' },
 };
+
+export const RECIPIENT_KEYS = Object.keys(DEFAULTS.recipients);
 
 function mergeSettings(raw) {
   const out = structuredClone(DEFAULTS);
@@ -39,7 +42,7 @@ function mergeSettings(raw) {
   if (typeof raw.senderName === 'string') out.senderName = raw.senderName;
   if (typeof raw.defaultRecipient === 'string') out.defaultRecipient = raw.defaultRecipient;
   if (raw.recipients && typeof raw.recipients === 'object') {
-    for (const key of ['nastia', 'roman']) {
+    for (const key of RECIPIENT_KEYS) {
       const r = raw.recipients[key];
       if (r && typeof r.email === 'string' && r.email.trim()) {
         out.recipients[key] = { label: DEFAULTS.recipients[key].label, email: r.email.trim() };
@@ -83,7 +86,7 @@ export function updateSettings(patch) {
   if (typeof patch.clearAppPassword === 'boolean' && patch.clearAppPassword) next.gmailAppPassword = '';
   if (typeof patch.senderName === 'string' && patch.senderName.trim()) next.senderName = patch.senderName.trim().slice(0, 80);
   if (patch.recipients && typeof patch.recipients === 'object') {
-    for (const key of ['nastia', 'roman']) {
+    for (const key of RECIPIENT_KEYS) {
       const email = patch.recipients?.[key]?.email ?? patch.recipients?.[key];
       if (typeof email === 'string' && email.trim()) next.recipients[key].email = email.trim();
     }
