@@ -96,12 +96,20 @@ function cover(book) {
   return node;
 }
 
-function bookText(book, { failed = false } = {}) {
+/** Title, author and a line of short facts. Every book on the page is shown this way. */
+function bookText(book, ...facts) {
+  const shownFacts = facts.filter(Boolean);
   return el('span', { class: 'row-text' },
     el('span', { class: 'row-title', text: book.title }),
     book.author && el('span', { class: 'row-author', text: book.author }),
-    failed && el('span', { class: 'row-error', text: 'Не отправлено' }),
+    shownFacts.length > 0 && el('span', { class: 'row-facts' }, shownFacts.map((fact) => (
+      typeof fact === 'string' ? el('span', { text: fact }) : fact
+    ))),
   );
+}
+
+function editionFacts(book) {
+  return [book.extension?.toUpperCase(), book.year, LANGUAGES[book.language] || book.languageLabel];
 }
 
 /** Lists rows, holding back everything past `limit` until the user asks for more. */
@@ -137,6 +145,7 @@ function openSearch({ q, source }) {
   const url = `/?${params}`;
   if (url !== location.pathname + location.search) history.pushState(null, '', url);
   showCurrentUrl();
+  window.scrollTo(0, 0);
 }
 
 /** Renders whatever the URL describes: the search it names, or the home view. */
@@ -152,23 +161,15 @@ function showCurrentUrl() {
 
 // Flibusta's result list has no covers or edition details, so its rows are text only.
 function resultRow(book) {
-  const detailed = book.source === 'zlibrary';
-  return el('button', { class: `row${detailed ? ' has-facts' : ''}`, type: 'button', onClick: () => openConfirm(book) },
-    detailed && cover(book),
-    bookText(book),
-    detailed && el('span', { class: 'row-facts' },
-      el('span', { text: (book.extension || '').toUpperCase() }),
-      el('span', { text: book.year || '' }),
-      el('span', { text: LANGUAGES[book.language] || book.languageLabel || '' }),
-    ),
-    icon('next'),
-  );
+  return el('button', { class: 'row', type: 'button', onClick: () => openConfirm(book) },
+    book.source === 'zlibrary' && cover(book), bookText(book, ...editionFacts(book)), icon('next'));
 }
 
 function skeletonRow(detailed) {
-  return el('div', { class: `row skeleton${detailed ? ' has-facts' : ''}`, 'aria-hidden': 'true' },
+  const line = (name) => el('span', { class: name, text: '-' });
+  return el('div', { class: 'row skeleton', 'aria-hidden': 'true' },
     detailed && el('span', { class: 'cover' }),
-    el('div', { class: 'row-text' }, el('span', { class: 'row-title', text: '-' }), el('span', { class: 'row-author', text: '-' })),
+    el('div', { class: 'row-text' }, line('row-title'), line('row-author'), detailed && line('row-facts')),
   );
 }
 
@@ -211,14 +212,13 @@ async function runSearch(search, id) {
 
 /** A delivered book downloads its EPUB; a failed one searches for the title again. */
 function recentRow(entry) {
-  const recipient = el('span', { class: 'row-recipient', text: entry.recipientLabel });
   if (entry.status === 'sent') {
     return el('a', { class: 'row', href: `/api/history/${entry.id}/file`, download: '', title: 'Скачать EPUB' },
-      cover(entry), bookText(entry), recipient, icon('download'));
+      cover(entry), bookText(entry, entry.recipientLabel), icon('download'));
   }
   const searchAgain = () => openSearch({ q: entry.title, source: entry.source || 'auto' });
   return el('button', { class: 'row', type: 'button', title: `${entry.error || ''} Найти снова`.trim(), onClick: searchAgain },
-    cover(entry), bookText(entry, { failed: true }), recipient, icon('search'));
+    cover(entry), bookText(entry, entry.recipientLabel, el('span', { class: 'error', text: 'Не отправлено' })), icon('search'));
 }
 
 function renderRecent() {
@@ -257,7 +257,7 @@ function showDialog(title, ...content) {
 }
 
 function dialogBook(book) {
-  return el('div', { class: 'dialog-book' }, book.cover && cover(book), bookText(book));
+  return el('div', { class: 'dialog-book' }, book.cover && cover(book), bookText(book, ...editionFacts(book)));
 }
 
 /** Radio group of recipients, given as `[key, recipient]` pairs. */
@@ -345,6 +345,7 @@ function jobTitle(job) {
   return { working: `Отправляем ${recipient}`, sent: `Отправлено ${recipient}`, failed: 'Не удалось отправить' }[job.status];
 }
 
+/** Steps while sending; on failure, the failed step and its reason take the place of the list. */
 function jobView(job, stepIndex, book) {
   const stepState = (i) => {
     if (job.status === 'sent' || i < stepIndex) return 'is-done';
@@ -356,16 +357,15 @@ function jobView(job, stepIndex, book) {
     const status = stepState(i);
     return el('li', { class: `step ${status}` }, el('span', { class: 'step-mark' }, marks[status] && icon(marks[status])), step.title);
   });
+  const failed = job.status === 'failed';
   return [
-    el('ol', { class: 'steps' }, steps),
-    el('p', { class: 'step-error', role: 'alert', text: job.status === 'failed' ? job.error.message : '' }),
+    el('ol', { class: 'steps' }, failed ? steps[stepIndex] : steps, failed && el('li', { role: 'alert', text: job.error.message })),
     el('div', { class: 'dialog-foot' }, jobAction(job, book)),
   ];
 }
 
 function jobAction(job, book) {
-  if (job.status === 'working') return null;
-  if (job.status === 'sent') return button('Закрыть', () => els.dialog.close());
+  if (job.status !== 'failed') return button('Закрыть', () => els.dialog.close());
   if (SETTINGS_ERRORS.has(job.error.code)) return button('Открыть настройки', () => openSettings(), { primary: true });
   const retry = button('Отправить ещё раз', async () => {
     retry.disabled = true;
