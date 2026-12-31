@@ -1,0 +1,11 @@
+[Unit]
+Description=Cloudflare Tunnel for Nastina polka
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/cloudflared tunnel --no-autoupdate run --token-file %h/.config/cloudflared/nastia-kindle.token
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

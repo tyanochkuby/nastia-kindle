@@ -1,0 +1,8 @@
+{
+  "name": "nastia-kindle",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vpc_services": [{ "binding": "APP", "service_id": "01a2cc71-2a45-7253-9770-c3fae597db7e", "remote": true }]
+}

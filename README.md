@@ -79,6 +79,14 @@ tailscale serve status
 
 Enabling Serve is a one-time step in the Tailscale admin console (DNS → HTTPS Certificates / the link `tailscale serve` prints). If `tailscale serve` says "Access denied", either run it with `sudo` once or run `sudo tailscale set --operator=$USER` to allow it without sudo.
 
+### Public access
+
+People without Tailscale open the site at a `workers.dev` address and sign in with a one-time code sent to their email. The Worker in `worker/` checks who signed in and forwards the request through Cloudflare Tunnel to `127.0.0.1:8787`, so the app itself stays closed to the internet.
+
+- **Who can sign in:** the Cloudflare Access policy on the Worker, and the Worker's `ALLOWED_EMAILS` secret (comma-separated). Change both: `npx wrangler secret put ALLOWED_EMAILS --config worker/wrangler.jsonc`.
+- **Deploy the Worker:** `npx wrangler deploy --config worker/wrangler.jsonc`.
+- **Tunnel:** the `nastia-tunnel` user service (`deploy/nastia-tunnel.service`) runs `~/.local/bin/cloudflared` with the token in `~/.config/cloudflared/nastia-kindle.token`.
+
 ## How it works
 
 ```
