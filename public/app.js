@@ -453,7 +453,9 @@ async function openSettings(message = '') {
   const saveAll = action(saveStatus, 'Сохраняем…', async () => {
     await save();
     state.recipientKey = state.settings.defaultRecipient;
-    return 'Настройки сохранены';
+    if (saveStatus.isConnected) els.dialog.close();
+    toast('Настройки сохранены');
+    return '';
   });
 
   showDialog('Настройки',
