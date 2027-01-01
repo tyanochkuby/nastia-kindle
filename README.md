@@ -27,7 +27,7 @@ npm start            # http://127.0.0.1:8787 (local only)
 Then open **Настройки** (icon in the top-right corner) and:
 
 1. Check the Gmail address and paste the 16-character app password → **Сохранить настройки** → **Отправить тестовое письмо** (a test email is sent to your own Gmail).
-2. Recipients: the Kindle addresses and who is the default. The people themselves are listed in `src/config.js`, with their Russian name forms in `public/app.js`.
+2. Recipients: the Kindle addresses. The people themselves are listed in `src/config.js`, with their Russian name forms in `public/app.js`.
 3. **Z-Library**: the session is picked up from the Zen profile automatically. If it has expired, log in to `z-library.sk` in Zen and press **Обновить вход**.
 
 ### Test mode without sending real email
@@ -84,6 +84,7 @@ Enabling Serve is a one-time step in the Tailscale admin console (DNS → HTTPS 
 People without Tailscale open the site at a `workers.dev` address and sign in with a one-time code sent to their email. The Worker in `worker/` checks who signed in and forwards the request through Cloudflare Tunnel to `127.0.0.1:8787`, so the app itself stays closed to the internet.
 
 - **Who can sign in:** the Cloudflare Access policy on the Worker, and the Worker's `ALLOWED_EMAILS` secret (comma-separated). Change both: `npx wrangler secret put ALLOWED_EMAILS --config worker/wrangler.jsonc`.
+- **Who sees what:** the Worker passes the signed-in email to the app, which matches it to a person's `login` in `data/settings.json`. Everyone sees only their own Kindle and books; the owner (`OWNER_KEY` in `src/config.js`) sees everything, and so does anyone opening the site on the PC or over Tailscale. Set a login from the PC: `curl -H 'Content-Type: application/json' -d '{"recipients":{"nastia":{"login":"name@example.com"}}}' http://127.0.0.1:8787/api/settings`.
 - **Deploy the Worker:** `npx wrangler deploy --config worker/wrangler.jsonc`.
 - **Tunnel:** the `nastia-tunnel` user service (`deploy/nastia-tunnel.service`) runs `~/.local/bin/cloudflared` with the token in `~/.config/cloudflared/nastia-kindle.token`.
 

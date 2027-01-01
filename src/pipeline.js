@@ -95,7 +95,7 @@ export function getJob(id) {
 }
 
 export function listJobs() {
-  return [...jobs.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, 12).map(publicJob);
+  return [...jobs.values()].sort((a, b) => b.createdAt - a.createdAt).map(publicJob);
 }
 
 export function createJob({ source, id, href, title, author, recipientKey }) {
@@ -116,9 +116,7 @@ export function createJob({ source, id, href, title, author, recipientKey }) {
     });
   }
 
-  const settings = getSettings();
-  const key = recipientKey && settings.recipients[recipientKey] ? recipientKey : settings.defaultRecipient;
-  const recipient = settings.recipients[key];
+  const recipient = getSettings().recipients[recipientKey];
   if (!recipient || !recipient.email) throw new AppError('Не указан получатель', { code: 'bad_request', status: 400 });
 
   const job = {
@@ -132,7 +130,7 @@ export function createJob({ source, id, href, title, author, recipientKey }) {
     source,
     sourceId: id,
     href: source === 'zlibrary' ? href : null,
-    recipientKey: key,
+    recipientKey,
     recipientLabel: recipient.label,
     recipientEmail: recipient.email,
     originalFormat: null,
@@ -230,5 +228,5 @@ export function findHistoryFile(jobId) {
   if (!entry || !entry.filename) return null;
   const file = path.join(LIBRARY_DIR, jobId, entry.filename);
   if (!fs.existsSync(file)) return null;
-  return { file, filename: entry.filename };
+  return { file, filename: entry.filename, recipientKey: entry.recipientKey };
 }

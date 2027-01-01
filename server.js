@@ -1,12 +1,13 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PORT, PUBLIC_DIR, RECIPIENT_KEYS, getBindHosts, getSettings, publicSettings, updateSettings } from './src/config.js';
+import { PORT, PUBLIC_DIR, RECIPIENT_KEYS, getBindHosts, getSettings, updateSettings } from './src/config.js';
 import { closeBrowser, syncZlibraryFromBrowsers } from './src/browser.js';
 import { searchFlibusta } from './src/sources/flibusta.js';
 import { searchZlibrary, checkZlibrarySession } from './src/sources/zlibrary.js';
 import { smtpConfigured, sendTestEmail } from './src/mailer.js';
 import { createJob, getHistory, getJob, listJobs, findHistoryFile } from './src/pipeline.js';
+import { canSee, checkSettingsChange, recipientFor, requireOwner, settingsFor, viewerOf } from './src/viewer.js';
 import { AppError, fetchWithTimeout, isCyrillicQuery, readBody } from './src/util.js';
 
 const MIME = {
@@ -125,14 +126,15 @@ async function serveCover(res, url) {
 async function handleApi(req, res, url) {
   const method = req.method || 'GET';
   const p = url.pathname;
+  const viewer = viewerOf(req);
 
   if (method === 'GET' && p === '/api/state') {
     return sendJson(res, 200, {
-      settings: publicSettings(),
+      settings: settingsFor(viewer),
       mailConfigured: smtpConfigured(),
       zlibraryConnected: Boolean(getSettings().zlibrary.userId && getSettings().zlibrary.userKey),
-      jobs: listJobs(),
-      history: getHistory().slice(0, 12),
+      jobs: listJobs().filter((job) => canSee(viewer, job)).slice(0, 12),
+      history: getHistory().filter((entry) => canSee(viewer, entry)).slice(0, 12),
       now: Date.now(),
     });
   }
@@ -156,7 +158,7 @@ async function handleApi(req, res, url) {
       href: body.href,
       title: body.title,
       author: body.author,
-      recipientKey: body.recipientKey,
+      recipientKey: recipientFor(viewer, body.recipientKey),
     });
     return sendJson(res, 202, { job });
   }
@@ -164,14 +166,14 @@ async function handleApi(req, res, url) {
   if (method === 'GET' && p.startsWith('/api/jobs/')) {
     const id = p.slice('/api/jobs/'.length);
     const job = getJob(id);
-    if (!job) throw new AppError('Задача не найдена', { code: 'not_found', status: 404 });
+    if (!job || !canSee(viewer, job)) throw new AppError('Задача не найдена', { code: 'not_found', status: 404 });
     return sendJson(res, 200, { job });
   }
 
   if (method === 'GET' && p.startsWith('/api/history/') && p.endsWith('/file')) {
     const id = p.slice('/api/history/'.length, -'/file'.length);
     const found = findHistoryFile(id);
-    if (!found) throw new AppError('Файл не найден', { code: 'not_found', status: 404 });
+    if (!found || !canSee(viewer, found)) throw new AppError('Файл не найден', { code: 'not_found', status: 404 });
     const stat = fs.statSync(found.file);
     res.writeHead(200, {
       'Content-Type': 'application/epub+zip',
@@ -185,6 +187,7 @@ async function handleApi(req, res, url) {
 
   if (method === 'POST' && p === '/api/settings') {
     const body = await readJson(req);
+    checkSettingsChange(viewer, body);
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (typeof body.gmailUser === 'string' && !emailRe.test(body.gmailUser.trim())) {
       throw new AppError('Проверьте адрес Gmail — он выглядит некорректно.', { code: 'bad_request', status: 400 });
@@ -198,25 +201,24 @@ async function handleApi(req, res, url) {
         }
       }
     }
-    if (typeof body.defaultRecipient === 'string' && !RECIPIENT_KEYS.includes(body.defaultRecipient)) {
-      throw new AppError('Неизвестный получатель по умолчанию', { code: 'bad_request', status: 400 });
-    }
     const patch = {};
-    for (const key of ['gmailUser', 'senderName', 'defaultRecipient', 'recipients', 'zlibrary']) {
+    for (const key of ['gmailUser', 'senderName', 'recipients', 'zlibrary']) {
       if (body[key] !== undefined) patch[key] = body[key];
     }
     if (typeof body.gmailAppPassword === 'string' && body.gmailAppPassword.trim() !== '') patch.gmailAppPassword = body.gmailAppPassword;
     if (body.clearAppPassword === true) patch.clearAppPassword = true;
     updateSettings(patch);
-    return sendJson(res, 200, { settings: publicSettings(), mailConfigured: smtpConfigured() });
+    return sendJson(res, 200, { settings: settingsFor(viewer), mailConfigured: smtpConfigured() });
   }
 
   if (method === 'POST' && p === '/api/settings/test') {
+    requireOwner(viewer);
     const result = await sendTestEmail();
     return sendJson(res, 200, { ok: true, messageId: result.messageId || '', file: result.file || null });
   }
 
   if (method === 'POST' && p === '/api/zlibrary/refresh') {
+    requireOwner(viewer);
     const synced = syncZlibraryFromBrowsers();
     if (!synced) {
       throw new AppError(

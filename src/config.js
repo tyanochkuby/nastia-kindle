@@ -18,16 +18,19 @@ for (const dir of [DATA_DIR, TMP_DIR, LIBRARY_DIR, PROFILE_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
+/** The person who runs the site and may see and change everything. */
+export const OWNER_KEY = 'roman';
+
+// `login` is the email a person signs in with on the public site.
 const DEFAULTS = {
   gmailUser: '',
   gmailAppPassword: '',
   senderName: 'Настина книжная полка',
   recipients: {
-    nastia: { label: 'Настя', email: '' },
-    roman: { label: 'Роман', email: '' },
-    elena: { label: 'Елена', email: '' },
+    nastia: { label: 'Настя', email: '', login: '' },
+    roman: { label: 'Роман', email: '', login: '' },
+    elena: { label: 'Елена', email: '', login: '' },
   },
-  defaultRecipient: 'nastia',
   // Session cookies for Z-Library, synced from the browser profile (or edited in settings).
   zlibrary: { userId: '', userKey: '' },
 };
@@ -40,16 +43,14 @@ function mergeSettings(raw) {
   if (typeof raw.gmailUser === 'string') out.gmailUser = raw.gmailUser;
   if (typeof raw.gmailAppPassword === 'string') out.gmailAppPassword = raw.gmailAppPassword;
   if (typeof raw.senderName === 'string') out.senderName = raw.senderName;
-  if (typeof raw.defaultRecipient === 'string') out.defaultRecipient = raw.defaultRecipient;
   if (raw.recipients && typeof raw.recipients === 'object') {
     for (const key of RECIPIENT_KEYS) {
       const r = raw.recipients[key];
-      if (r && typeof r.email === 'string' && r.email.trim()) {
-        out.recipients[key] = { label: DEFAULTS.recipients[key].label, email: r.email.trim() };
+      for (const field of ['email', 'login']) {
+        if (typeof r?.[field] === 'string') out.recipients[key][field] = r[field].trim();
       }
     }
   }
-  if (!out.recipients[out.defaultRecipient]) out.defaultRecipient = 'nastia';
   if (raw.zlibrary && typeof raw.zlibrary === 'object') {
     if (typeof raw.zlibrary.userId === 'string') out.zlibrary.userId = raw.zlibrary.userId;
     if (typeof raw.zlibrary.userKey === 'string') out.zlibrary.userKey = raw.zlibrary.userKey;
@@ -87,12 +88,10 @@ export function updateSettings(patch) {
   if (typeof patch.senderName === 'string' && patch.senderName.trim()) next.senderName = patch.senderName.trim().slice(0, 80);
   if (patch.recipients && typeof patch.recipients === 'object') {
     for (const key of RECIPIENT_KEYS) {
-      const email = patch.recipients?.[key]?.email ?? patch.recipients?.[key];
+      const { email = patch.recipients[key], login } = patch.recipients[key] ?? {};
       if (typeof email === 'string' && email.trim()) next.recipients[key].email = email.trim();
+      if (typeof login === 'string') next.recipients[key].login = login.trim();
     }
-  }
-  if (typeof patch.defaultRecipient === 'string' && next.recipients[patch.defaultRecipient]) {
-    next.defaultRecipient = patch.defaultRecipient;
   }
   if (patch.zlibrary && typeof patch.zlibrary === 'object') {
     for (const k of ['userId', 'userKey']) {
@@ -110,8 +109,7 @@ export function publicSettings() {
     gmailUser: s.gmailUser,
     hasAppPassword: Boolean(s.gmailAppPassword),
     senderName: s.senderName,
-    recipients: s.recipients,
-    defaultRecipient: s.defaultRecipient,
+    recipients: Object.fromEntries(Object.entries(s.recipients).map(([key, { label, email }]) => [key, { label, email }])),
     zlibrarySession: Boolean(s.zlibrary.userId && s.zlibrary.userKey),
   };
 }

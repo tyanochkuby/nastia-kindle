@@ -200,7 +200,7 @@ async function runSearch(search, id) {
     els.resultsTitle.textContent = 'Не удалось выполнить поиск';
     els.resultsBody.replaceChildren(
       el('p', { class: 'message', role: 'alert', text: err.message }),
-      SETTINGS_ERRORS.has(err.code)
+      isFixedInSettings(err)
         ? button('Открыть настройки', () => openSettings())
         : button('Повторить поиск', showCurrentUrl),
     );
@@ -215,11 +215,11 @@ async function runSearch(search, id) {
 function recentRow(entry) {
   if (entry.status === 'sent') {
     return el('a', { class: 'row', href: `/api/history/${entry.id}/file`, download: '', title: 'Скачать EPUB' },
-      cover(entry), bookText(entry, entry.recipientLabel), icon('download'));
+      cover(entry), bookText(entry, isOwner() && entry.recipientLabel), icon('download'));
   }
   const searchAgain = () => openSearch({ q: entry.title, source: entry.source || 'auto' });
   return el('button', { class: 'row', type: 'button', title: `${entry.error || ''} Найти снова`.trim(), onClick: searchAgain },
-    cover(entry), bookText(entry, entry.recipientLabel, el('span', { class: 'error', text: 'Не отправлено' })), icon('search'));
+    cover(entry), bookText(entry, isOwner() && entry.recipientLabel, el('span', { class: 'error', text: 'Не отправлено' })), icon('search'));
 }
 
 function renderRecent() {
@@ -230,10 +230,17 @@ function renderRecent() {
 function applySettings({ settings, mailConfigured }) {
   state.settings = settings;
   state.mailConfigured = mailConfigured;
-  state.recipientKey ??= settings.defaultRecipient;
-  els.settingsBtn.classList.toggle('has-alert', !mailConfigured);
-  els.settingsBtn.setAttribute('aria-label', mailConfigured ? 'Настройки' : 'Настройки, почта не настроена');
+  state.recipientKey ??= settings.viewer.key;
+  const needsMail = settings.viewer.isOwner && !mailConfigured;
+  els.settingsBtn.classList.toggle('has-alert', needsMail);
+  els.settingsBtn.setAttribute('aria-label', !needsMail ? 'Настройки' : 'Настройки, почта не настроена');
 }
+
+const isOwner = () => Boolean(state.settings?.viewer.isOwner);
+const isFixedInSettings = (error) => isOwner() && SETTINGS_ERRORS.has(error.code);
+
+/** Names the recipient after a verb. Only the owner has a choice of recipients, so others get the verb alone. */
+const withRecipient = (verb, key) => (isOwner() ? `${verb} ${DATIVE[key]}` : verb);
 
 async function refreshState() {
   const data = await api('/api/state');
@@ -279,8 +286,8 @@ async function openConfirm(book) {
     try { await refreshState(); } catch (err) { toast(err.message); return; }
   }
   const recipients = Object.entries(state.settings.recipients).filter(([, r]) => r.email);
-  if (!recipients.length || !state.mailConfigured) {
-    openSettings('Чтобы отправлять книги, заполните почту и адреса Kindle.');
+  if (!recipients.length || (isOwner() && !state.mailConfigured)) {
+    openSettings(isOwner() ? 'Чтобы отправлять книги, заполните почту и адреса Kindle.' : 'Чтобы отправлять книги, укажите адрес своего Kindle.');
     return;
   }
   if (!recipients.some(([key]) => key === state.recipientKey)) state.recipientKey = recipients[0][0];
@@ -296,7 +303,7 @@ async function openConfirm(book) {
     }
   }, { primary: true });
   const error = el('p', { class: 'error', role: 'alert' });
-  const labelSend = () => { send.textContent = `Отправить ${DATIVE[state.recipientKey]}`; };
+  const labelSend = () => { send.textContent = withRecipient('Отправить', state.recipientKey); };
   labelSend();
 
   const choices = recipientChoices(recipients, state.recipientKey, (key) => { state.recipientKey = key; labelSend(); });
@@ -342,8 +349,8 @@ async function trackJob(job, book) {
 }
 
 function jobTitle(job) {
-  const recipient = DATIVE[job.recipientKey];
-  return { working: `Отправляем ${recipient}`, sent: `Отправлено ${recipient}`, failed: 'Не удалось отправить' }[job.status];
+  if (job.status === 'failed') return 'Не удалось отправить';
+  return withRecipient(job.status === 'sent' ? 'Отправлено' : 'Отправляем', job.recipientKey);
 }
 
 /** Steps while sending; on failure, the failed step and its reason take the place of the list. */
@@ -367,7 +374,7 @@ function jobView(job, stepIndex, book) {
 
 function jobAction(job, book) {
   if (job.status !== 'failed') return button('Закрыть', () => els.dialog.close());
-  if (SETTINGS_ERRORS.has(job.error.code)) return button('Открыть настройки', () => openSettings(), { primary: true });
+  if (isFixedInSettings(job.error)) return button('Открыть настройки', () => openSettings(), { primary: true });
   const retry = button('Отправить ещё раз', async () => {
     retry.disabled = true;
     try {
@@ -406,7 +413,6 @@ async function openSettings(message = '') {
   const gmail = el('input', { id: 'setGmail', type: 'email', value: s.gmailUser, placeholder: 'name@gmail.com', autocomplete: 'email' });
   const password = el('input', { id: 'setPass', type: 'password', autocomplete: 'new-password' });
   const kindles = Object.entries(s.recipients).map(([key, r]) => [key, emailInput(`kindle-${key}`, r.email)]);
-  let { defaultRecipient } = s;
   const mailStatus = el('p', { role: 'status' });
   const zlibraryStatus = el('p', { role: 'status' });
   const saveStatus = el('p', { role: 'status' });
@@ -418,10 +424,8 @@ async function openSettings(message = '') {
 
   const save = async () => {
     applySettings(await api('/api/settings', {
-      gmailUser: gmail.value.trim() || undefined,
-      gmailAppPassword: password.value.trim() || undefined,
+      ...(isOwner() && { gmailUser: gmail.value.trim() || undefined, gmailAppPassword: password.value.trim() || undefined }),
       recipients: Object.fromEntries(kindles.map(([key, input]) => [key, { email: input.value.trim() }])),
-      defaultRecipient,
     }));
     showSavedPassword();
   };
@@ -452,7 +456,6 @@ async function openSettings(message = '') {
   });
   const saveAll = action(saveStatus, 'Сохраняем…', async () => {
     await save();
-    state.recipientKey = state.settings.defaultRecipient;
     if (saveStatus.isConnected) els.dialog.close();
     toast('Настройки сохранены');
     return '';
@@ -460,7 +463,7 @@ async function openSettings(message = '') {
 
   showDialog('Настройки',
     message && el('p', { class: 'message', text: message }),
-    el('div', { class: 'group' },
+    isOwner() && el('div', { class: 'group' },
       field('Gmail', gmail),
       field('Пароль приложения', password, {
         link: el('a', { href: 'https://myaccount.google.com/apppasswords', target: '_blank', rel: 'noopener noreferrer', text: 'Создать пароль' }),
@@ -470,15 +473,11 @@ async function openSettings(message = '') {
       mailStatus,
     ),
     el('div', { class: 'group' },
-      kindles.map(([key, input], i) => field(`Kindle ${GENITIVE[key]}`, input, i === 0 && {
-        tip: 'Добавьте Gmail отправителя в список разрешённых на Amazon, иначе Kindle не примет книгу.',
+      kindles.map(([key, input], i) => field(isOwner() ? `Kindle ${GENITIVE[key]}` : 'Адрес Kindle', input, i === 0 && {
+        tip: `Добавьте ${s.gmailUser || 'Gmail отправителя'} в список разрешённых отправителей на Amazon, иначе Kindle не примет книгу.`,
       })),
-      el('div', {},
-        el('div', { class: 'field-head', text: 'Получатель по умолчанию' }),
-        recipientChoices(Object.entries(s.recipients), defaultRecipient, (key) => { defaultRecipient = key; }),
-      ),
     ),
-    el('div', { class: 'group' },
+    isOwner() && el('div', { class: 'group' },
       el('div', { class: 'tip' },
         el('div', { class: 'field-head' }, 'Z-Library',
           tipFor('Z-Library', 'Вход берётся из браузера Zen на компьютере с сайтом. Если он истёк, войдите в Z-Library в Zen и обновите вход здесь.')),

@@ -3,6 +3,7 @@ const APP_ORIGIN = 'http://127.0.0.1:8787';
 /**
  * Public entrance to the app. Forwards requests from the people in ALLOWED_EMAILS
  * (comma-separated secret), as identified by Cloudflare Access, to the home machine over Workers VPC.
+ * Names the person in X-Viewer-Email, which decides what the app shows them.
  * Refuses everyone while Access or the secret is missing.
  */
 export default {
@@ -14,7 +15,9 @@ export default {
     if (isCrossSiteWrite(request, url.origin)) return new Response('Нет доступа', { status: 403 });
 
     try {
-      return await env.APP.fetch(new Request(APP_ORIGIN + url.pathname + url.search, request));
+      const forwarded = new Request(APP_ORIGIN + url.pathname + url.search, request);
+      forwarded.headers.set('X-Viewer-Email', identity.email);
+      return await env.APP.fetch(forwarded);
     } catch {
       return Response.json({ error: 'offline', message: 'Компьютер с сайтом сейчас недоступен. Попробуйте позже.' }, { status: 502 });
     }
